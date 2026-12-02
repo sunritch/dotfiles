@@ -15,6 +15,4 @@ set wildmode=longest:full,full
 set completeopt=menuone,noinsert,noselect
 set clipboard^=unnamed,unnamedplus
 
-command W execute 'w !sudo tee -- ' . shellescape(expand('%:p')) . ' >/dev/null' | if !v:shell_error | setlocal nomodified | endif
-
 runtime! macros/matchit.vim

@@ -6,9 +6,9 @@ case $- in
     *) return ;;
 esac
 
-HISTSIZE=5000 HISTFILESIZE=5000
-shopt -s histappend histverify checkwinsize cdspell checkjobs
-shopt -s globstar dirspell 2>/dev/null
+HISTSIZE=50000 HISTFILESIZE=50000
+shopt -s histappend histverify checkwinsize cdspell
+shopt -s globstar dirspell checkjobs 2>/dev/null
 bind 'set completion-ignore-case on'
 bind 'set show-all-if-ambiguous on'
 bind '"\e[A": history-search-backward'
@@ -21,20 +21,16 @@ if [ -x /usr/bin/lesspipe ]; then
     export LESSOPEN='| /usr/bin/lesspipe %s' LESSCLOSE='/usr/bin/lesspipe %s %s'
 fi
 
-# set variable identifying the chroot you work in (used in the prompt below)
+# set variable identifying the chroot (used in the prompt below)
 if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
     debian_chroot=$(cat /etc/debian_chroot)
 fi
 
-# colour only if the terminal supports it
-if command -v tput >/dev/null 2>&1 && tput setaf 1 >&/dev/null; then
-    PS1='${debian_chroot:+($debian_chroot)}\[\e[1;32m\]\u@\H\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
-else
-    PS1='${debian_chroot:+($debian_chroot)}\u@\H:\w\$ '
-fi
+PROMPT_DIRTRIM=3
+PS1='${debian_chroot:+($debian_chroot)}\u@\H \w\$ '
 # if this is an xterm set the title to user@host:dir
 case $TERM in
-    xterm*|rxvt*|tmux*) PS1='\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]'$PS1 ;;
+    xterm*|rxvt*) PS1='\[\e]0;${debian_chroot:+($debian_chroot)}\u@\H: \w\a\]'$PS1 ;;
 esac
 
 # enable color support of ls and grep, and set LS_COLORS (also read by other tools)
@@ -62,11 +58,7 @@ if [ -z "${BASH_COMPLETION_VERSINFO-}" ] && ! shopt -oq posix; then
     for _f in /usr/share/bash-completion/bash_completion /etc/bash_completion; do
         if [ -f "$_f" ]; then . "$_f"; break; fi
     done
-fi
-
-# opam
-if [ -r "$HOME/.opam/opam-init/init.sh" ]; then
-    . "$HOME/.opam/opam-init/init.sh" > /dev/null 2>&1 || true
+    unset _f
 fi
 
 # WSLg GPU acceleration (WSL only; these break GPU drivers on native Linux)
@@ -74,13 +66,5 @@ if [[ -n ${WSL_DISTRO_NAME-} || $(</proc/sys/kernel/osrelease) == *[Mm]icrosoft*
     export GALLIUM_DRIVER=d3d12 LIBVA_DRIVER_NAME=d3d12
 fi
 
-# plan9port
-_p9=${PLAN9:-/usr/local/plan9}
-if [ -d "$_p9/bin" ]; then
-    export PLAN9=$_p9
-    case :$PATH: in
-        *:"$PLAN9/bin":*) ;;
-        *) PATH=$PATH:$PLAN9/bin ;;
-    esac
-fi
-unset _f _p9
+# BEGIN opam configuration
+test -r '$HOME/.opam/opam-init/init.sh' && . '$HOME/.opam/opam-init/init.sh' > /dev/null 2> /dev/null || true

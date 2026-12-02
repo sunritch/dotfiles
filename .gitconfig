@@ -1,5 +1,5 @@
 [user]
-	email = 161911608+sunritch@users.noreply.github.com
+	email = sun.rq@outlook.com
 	name = sunritch
 [pull]
 	rebase = false
@@ -15,8 +15,6 @@
 	prune = true
 [transfer]
 	credentialsInUrl = die
-[url "https://github.com/"]
-	insteadOf = git://github.com/
 [merge]
 	conflictStyle = zdiff3
 [diff]

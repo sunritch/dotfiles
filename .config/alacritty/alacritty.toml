@@ -1,5 +1,5 @@
 [scrolling]
-history = 20000
+history = 50000
 
 [selection]
 save_to_clipboard = true

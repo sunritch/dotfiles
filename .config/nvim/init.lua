@@ -3,15 +3,25 @@ vim.opt.undofile = true
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
 vim.opt.modeline = false
-vim.opt.diffopt:append({ "iwhite", "algorithm:histogram" })
-vim.opt.completeopt = { "menu", "menuone", "noselect", "popup" }
+vim.opt.diffopt:append("algorithm:histogram")
+vim.opt.completeopt = { "menuone", "noselect" }
 vim.opt.path:append("**")
 vim.opt.wildmode = { "longest:full", "full" }
 vim.opt.wildignore:append({ ".hg", ".svn", "*~", "*.png", "*.jpg", "*.gif", "*.min.js", "*.swp", "*.o", "vendor", "dist", "_site" })
+vim.o.colorcolumn = "80"
+vim.o.scrolloff = 5
 vim.o.winborder = "rounded"
-for _, g in ipairs({ "Normal", "NormalNC", "SignColumn", "EndOfBuffer", "MsgArea", "FloatBorder", "NormalFloat" }) do
-    vim.api.nvim_set_hl(0, g, { bg = "none" })
+vim.o.autocomplete = true
+vim.o.clipboard = "unnamedplus"
+vim.o.jumpoptions = "view"
+
+local function transparent()
+    for _, g in ipairs({ "Normal", "NormalNC", "SignColumn", "EndOfBuffer", "MsgArea" }) do 
+            vim.api.nvim_set_hl(0, g, { bg = "none" }) 
+    end
 end
+vim.api.nvim_create_autocmd("ColorScheme", { callback = transparent })
+transparent()
 
 -- restore last cursor position
 vim.api.nvim_create_autocmd("BufReadPost", {
@@ -42,27 +52,32 @@ require("lazy").setup({
         -- Rust (Neovim 0.12+)
         "mrcjkb/rustaceanvim",
         version = "^9",
-        lazy = false,
         init = function()
+            vim.opt.wildignore:append("**/target/**")
+            local format_group = vim.api.nvim_create_augroup("RustFormat", {})
+            local maps = {
+                ["<leader>a"] = "codeAction",
+                K = { "hover", "actions" },
+                ["<leader>rr"] = "runnables",
+                ["<leader>rt"] = "testables",
+                ["<leader>re"] = "explainError",
+            }
             vim.g.rustaceanvim = {
                 server = {
+                    default_settings = { ["rust-analyzer"] = { check = { command = "clippy" } } },
                     on_attach = function(client, bufnr)
-                        -- popup on trigger characters; <Tab> cycles, or triggers after a word
-                        vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = true })
-                        local function feed(keys) vim.api.nvim_feedkeys(vim.keycode(keys), "n", false) end
-                        vim.keymap.set("i", "<Tab>", function()
-                            if vim.fn.pumvisible() == 1 then
-                                feed("<C-n>")
-                            elseif vim.api.nvim_get_current_line():sub(1, vim.fn.col(".") - 1):match("[%w_]$") then
-                                vim.lsp.completion.get()
-                            else
-                                feed("<Tab>")
-                            end
-                        end, { buffer = bufnr })
-                        for lhs, cmd in pairs({ rr = "runnables", rt = "testables", re = "explainError" }) do
-                            vim.keymap.set("n", "<leader>" .. lhs, function() vim.cmd.RustLsp(cmd) end,
-                                           { buffer = bufnr, desc = "Rust " .. cmd })
+                        for lhs, cmd in pairs(maps) do
+                            vim.keymap.set("n", lhs, function() vim.cmd.RustLsp(cmd) end, { buffer = bufnr })
                         end
+                        vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = true })
+                        vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
+                        vim.api.nvim_clear_autocmds({ group = format_group, buffer = bufnr })
+                        vim.api.nvim_create_autocmd("BufWritePre", {
+                            group = format_group,
+                            buffer = bufnr,
+                            callback = function() vim.lsp.buf.format({ bufnr = bufnr, name = "rust-analyzer", timeout_ms = 300 }) 
+                            end,
+                        })
                     end,
                 },
             }
@@ -72,9 +87,8 @@ require("lazy").setup({
         "MeanderingProgrammer/render-markdown.nvim",
         ft = "markdown",
         opts = { enabled = false, render_modes = { "n", "c" } },
-        keys = { { "<leader>mp", "<cmd>RenderMarkdown toggle<cr>", ft = "markdown", desc = "Toggle Markdown preview" } },
+        keys = { { "<leader>mp", "<cmd>RenderMarkdown toggle<cr>", 
+        ft = "markdown", 
+        desc = "Toggle Markdown preview" } },
     },
 })
-
-
-

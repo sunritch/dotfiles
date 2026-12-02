@@ -1,5 +1,5 @@
 #!/bin/sh
-# Symlink dotfiles from the repo into $HOME.
+# Symlink dotfiles from the repo into $HOME. (thanks AI)
 set -euf
 
 REPO=${DOTFILES_REPO:-$HOME/dotfiles}
@@ -62,7 +62,7 @@ install_one()
     classify
     case $STATE in
         MISSING)
-            if (umask 077 && mkdir -p "$(dirname "$target")") && ln -s "$source" "$target"; then
+            if (umask 077 && mkdir -p "${target%/*}") && ln -s "$source" "$target"; then
                 say LINKED "$target -> $source"
             else
                 bad FAILED "$target"
@@ -96,7 +96,6 @@ esac
 [ -d "$REPO" ] || die "repository does not exist: $REPO"
 REPO=$(CDPATH='' cd -P -- "$REPO" && pwd) || die "cannot resolve repository path: $REPO"
 [ -e "$REPO/.git" ] || die "not a Git repository: $REPO"
-[ -d "$HOME" ] || die "home directory does not exist: $HOME"
 
 for file in $FILES; do
     source=$REPO/$file target=$HOME/$file

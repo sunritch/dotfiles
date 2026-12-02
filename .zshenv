@@ -1,4 +1,4 @@
-umask g-w,o-rwx
+#umask 027
 
 typeset -U path fpath   # no duplicates, even if ~/.zshrc is sourced again
 path+=($HOME/bin(N-/) $HOME/.local/bin(N-/))

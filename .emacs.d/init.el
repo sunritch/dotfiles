@@ -11,6 +11,7 @@
 (save-place-mode 1)
 (global-auto-revert-mode 1)
 (global-so-long-mode 1)
+;(global-completion-preview-mode 1)
 (delete-selection-mode 1)
 (electric-pair-mode 1)
 (tool-bar-mode -1)
@@ -192,12 +193,16 @@
         haskell-process-auto-import-loaded-modules t))
 
 ;;; rust
-;; rustic would otherwise start lsp-mode on every .rs buffer (rustic-lsp-setup-p)
+;; change lsp-mode to eglot
 ;(autoload 'rust-mode "rust-mode" "Rust mode." t)
-(setq rustic-lsp-client 'eglot rustic-lsp-setup-p nil)
+(setq rustic-lsp-setup-p nil)
 (autoload 'rustic-mode "rustic" "Rustic mode." t)
 (add-to-list 'auto-mode-alist '("\\.rs\\'" . rustic-mode))
-(with-eval-after-load 'eglot (setq eglot-autoshutdown t))
+(setq rustic-format-trigger 'on-save)
+(with-eval-after-load 'eglot
+  (setq eglot-autoshutdown t)
+  (setq-default eglot-workspace-configuration
+                '(:rust-analyzer (:check (:command "clippy")))))
 
 ;;; j
 (with-eval-after-load 'j-console

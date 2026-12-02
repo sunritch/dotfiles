@@ -1,5 +1,5 @@
 # minimal POSIX login configuration
-umask g-w,o-rwx
+#umask 027
 
 # fall back to a sane PATH if the environment has none
 PATH=${PATH:-/usr/bin:/bin}

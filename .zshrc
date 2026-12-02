@@ -2,33 +2,20 @@ setopt INTERACTIVE_COMMENTS NO_BEEP NO_FLOW_CONTROL
 
 # -------- History
 HISTFILE=$HOME/.local/state/zsh_history
-if [[ ! -d ${HISTFILE:h} ]]; then command mkdir -p -m 700 "${HISTFILE:h}"; fi
+if [[ ! -d ${HISTFILE:h} ]]; then command "${HISTFILE:h}"; fi
 
-HISTSIZE=5000 SAVEHIST=5000
+HISTSIZE=50000 SAVEHIST=50000
 setopt EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_SAVE_NO_DUPS HIST_VERIFY
 setopt SHARE_HISTORY HIST_IGNORE_SPACE
 
 # -------- Completion
 ZPLUG=$HOME/.config/zsh/plugins
+fpath=("$ZPLUG/zsh-completions/src" $fpath)
 
-if [[ -d $ZPLUG/zsh-completions/src ]]; then
-    fpath=("$ZPLUG/zsh-completions/src" $fpath)
-fi
-
-_zc=$HOME/.cache/zsh _zd=$HOME/.cache/zsh/zcompdump
-if [[ ! -d $_zc ]]; then command mkdir -p -m 700 "$_zc"; fi
-autoload -Uz compinit
-_old=($_zd(N.mh+24))
-
-# full run (with the insecure-directory audit) once a day
-if [[ ! -e $_zd ]] || (( $#_old )); then
-    compinit -d "$_zd" && touch "$_zd"   # compinit leaves an unchanged dump alone
-    zcompile "$_zd"   # a compiled dump loads faster
-else
-    compinit -C -d "$_zd"
-fi
-
-unset _zc _zd _old
+_zd=$HOME/.cache/zsh
+if [[ ! -d $_zd ]]; then command mkdir -p "$_zd"; fi
+autoload -Uz compinit; compinit -u -d "$_zd/zcompdump"
+unset _zd
 
 zmodload zsh/complist
 
@@ -72,7 +59,7 @@ case $OSTYPE in
         ;;
 esac
 alias ll='ls -lAh'
-alias la='ls -lh'
+alias la='ls -A'
 alias ..='cd ..'
 alias ...='cd ../..'
 alias -- -='cd -'
@@ -82,19 +69,17 @@ alias nv=nvim
 
 # -------- Prompt
 _ps_prompt() {
-    psvar[2]=${(V)${(%):-%~}}
-    if [[ $TERM == (xterm|rxvt|wezterm|kitty|foot|alacritty|screen)* ]]; then
-        print -rn -- $'\e]0;'$psvar[2]$'\a'
+    if [[ $TERM == (xterm|rxvt|kitty|foot|alacritty|screen)* ]]; then
+            print -rn -- $'\e]0;'${(V)${(%):-%~}}$'\a'
     fi
 }
 precmd_functions=(${precmd_functions:#_ps_prompt} _ps_prompt)
 
-PROMPT="%(?..%F{red}%?%f )%(1j.[%j] .)%F{green}%n@%M%f:%F{blue}%~%f%# "
+PROMPT="%(?..%U%F{red}%?%f%u )%(1j.[%j] .)%n@%M %F{green}%3~%f%# "
 REPORTTIME=10 TIMEFMT='%J %E elapsed %U user'
+
 # -------- Opam
-if [[ -r $HOME/.opam/opam-init/init.zsh ]]; then
-    source "$HOME/.opam/opam-init/init.zsh" > /dev/null 2>&1;
-fi
+[[ ! -r '$HOME/.opam/opam-init/init.zsh' ]] || source '$HOME/.opam/opam-init/init.zsh' > /dev/null 2> /dev/null; true
 
 # -------- Plugins
 if [[ -r $ZPLUG/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
@@ -105,4 +90,4 @@ if [[ -r $ZPLUG/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh ]];
     source "$ZPLUG/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
 fi
 
-unset _ph ZPLUG
+unset ZPLUG

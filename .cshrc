@@ -1,7 +1,7 @@
 # ~/.tcshrc or .cshrc
 
 # -------- Environment
-#umask 022
+#umask 027
 set add = ()
 foreach d ($HOME/bin $HOME/.local/bin)
     if (-d $d) set add = ($add $d)
@@ -38,7 +38,7 @@ if ($?prompt) then
     set symlink = ignore listmax = 100 time = (10 '%E elapsed %U user')
 
     # History
-    set history = 5000 savehist = (5000 merge) histdup = erase
+    set history = 50000 savehist = (50000 merge) histdup = erase
 
     # Key bindings
     bindkey '^[[A' history-search-backward
@@ -75,11 +75,6 @@ if ($?prompt) then
     alias gen 'emacs -nw'
 
     # Prompt
-    set prompt = "%n@%M:%~[%h]%# "
+    set prompt = "%n@%M %c03%# "
     
-    # opam
-    # if (-r $HOME/.opam/opam-init/init.csh) then
-    #     source $HOME/.opam/opam-init/init.csh >& /dev/null
-    #endif
-
 endif
