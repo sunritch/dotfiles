@@ -11,6 +11,7 @@ for d in "$HOME/bin" "$HOME/.local/bin"; do
         esac
     fi
 done
+unset d
 
 export PATH EDITOR="${EDITOR:-vi}" LESS="${LESS:-iMFRX}"
 
@@ -19,9 +20,7 @@ if [ -r "$HOME/.shrc" ] && { [ -z "${ENV-}" ] || [ ! -r "$ENV" ]; }; then
     export ENV="$HOME/.shrc"
 fi
 
-unset d
-
 # bash login
 if [ -n "${BASH_VERSION-}" ] && [ -z "${POSIXLY_CORRECT-}" ] && [ -r "$HOME/.bashrc" ]; then
-    . "$HOME/.bashrc";
+    . "$HOME/.bashrc"
 fi

@@ -15,7 +15,6 @@ FILES='
 .bashrc
 .zshenv
 .zshrc
-.cshrc
 .gitconfig
 .tmux.conf
 .screenrc
