@@ -2,17 +2,16 @@ setopt INTERACTIVE_COMMENTS NO_BEEP NO_FLOW_CONTROL
 
 # -------- History
 HISTFILE=$HOME/.local/state/zsh_history
-if [[ ! -d ${HISTFILE:h} ]]; then command "${HISTFILE:h}"; fi
+if [[ ! -d ${HISTFILE:h} ]]; then command mkdir -p "${HISTFILE:h}"; fi
 
 HISTSIZE=50000 SAVEHIST=50000
 setopt EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_SAVE_NO_DUPS HIST_VERIFY
 setopt SHARE_HISTORY HIST_IGNORE_SPACE
 
 # -------- Completion
-ZPLUG=$HOME/.config/zsh/plugins
-fpath=("$ZPLUG/zsh-completions/src" $fpath)
+_zs=(/usr/share/zsh/plugins /usr/share /usr/local/share /opt/homebrew/share /home/linuxbrew/.linuxbrew/share "$HOME/.config/zsh/plugins")
+fpath=(${^_zs}/zsh-completions{/src,}(N-/) $fpath)_zd=$HOME/.cache/zsh
 
-_zd=$HOME/.cache/zsh
 if [[ ! -d $_zd ]]; then command mkdir -p "$_zd"; fi
 autoload -Uz compinit; compinit -u -d "$_zd/zcompdump"
 unset _zd
@@ -78,16 +77,14 @@ precmd_functions=(${precmd_functions:#_ps_prompt} _ps_prompt)
 PROMPT="%(?..%U%F{red}%?%f%u )%(1j.[%j] .)%n@%M %F{green}%3~%f%# "
 REPORTTIME=10 TIMEFMT='%J %E elapsed %U user'
 
-# -------- Opam
-[[ ! -r '$HOME/.opam/opam-init/init.zsh' ]] || source '$HOME/.opam/opam-init/init.zsh' > /dev/null 2> /dev/null; true
+# BEGIN opam configuration
+[[ ! -r "$HOME/.opam/opam-init/init.zsh" ]] || source "$HOME/.opam/opam-init/init.zsh" > /dev/null 2> /dev/null; true
+# END opam configuration
 
 # -------- Plugins
-if [[ -r $ZPLUG/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
-    source "$ZPLUG/zsh-autosuggestions/zsh-autosuggestions.zsh"
-fi
-# Syntax highlighting must be loaded last.
-if [[ -r $ZPLUG/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh ]]; then
-    source "$ZPLUG/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
-fi
-
-unset ZPLUG
+_zp() { local f=(${^_zs}/${^argv}(N-.r)); if (( $#f )); then source "$f[1]"; fi; }
+_zp zsh-autosuggestions/zsh-autosuggestions.zsh
+# Syntax highlighting must be loaded last; only one of the two.
+_zp {,zsh-}fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+unfunction _zp 
+unset _zs

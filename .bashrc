@@ -55,8 +55,11 @@ if [ -f ~/.bash_aliases ]; then . ~/.bash_aliases; fi
 
 # programmable completion (skipped if /etc/bash.bashrc already loaded it)
 if [ -z "${BASH_COMPLETION_VERSINFO-}" ] && ! shopt -oq posix; then
-    for _f in /usr/share/bash-completion/bash_completion /etc/bash_completion; do
-        if [ -f "$_f" ]; then . "$_f"; break; fi
+    for _f in /usr/share/bash-completion/bash_completion /etc/bash_completion \
+              /opt/homebrew/etc/profile.d/bash_completion.sh /usr/local/etc/profile.d/bash_completion.sh \
+              /home/linuxbrew/.linuxbrew/etc/profile.d/bash_completion.sh \
+              /usr/local/share/bash-completion/bash_completion /usr/pkg/share/bash-completion/bash_completion; do        
+              if [ -f "$_f" ]; then . "$_f"; break; fi
     done
     unset _f
 fi
@@ -67,4 +70,5 @@ if [[ -n ${WSL_DISTRO_NAME-} || $(</proc/sys/kernel/osrelease) == *[Mm]icrosoft*
 fi
 
 # BEGIN opam configuration
-test -r '$HOME/.opam/opam-init/init.sh' && . '$HOME/.opam/opam-init/init.sh' > /dev/null 2> /dev/null || true
+test -r "$HOME/.opam/opam-init/init.sh" && . "$HOME/.opam/opam-init/init.sh" > /dev/null 2> /dev/null || true
+# END opam configuration
