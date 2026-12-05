@@ -1,4 +1,18 @@
-;; -*- lexical-binding: t; -*-
+;;; init.el --- Personal Emacs configuration  -*- lexical-binding: t; -*-
+
+;;; Commentary:
+
+;; Single-file configuration for Emacs 29+.
+
+;; Prefer using and extending built-in functionality wherever possible,
+;; while minimizing dependencies on third-party packages,
+;; and keep the configuration simple and concise.
+
+;; Install packages: M-x package-refresh-contents,
+;; M-x package-install-selected-packages, then restart Emacs.
+
+;;; Code:
+
 (setq gc-cons-threshold most-positive-fixnum)
 (add-hook 'emacs-startup-hook
 	  (lambda ()
@@ -61,16 +75,15 @@
 (global-set-key (kbd "C-c s p") #'flyspell-prog-mode)
 
 ;;; theme
-(set-face-attribute 'default nil
-                    :background (if (display-graphic-p) "grey12" nil)
-                    :foreground (if (display-graphic-p) "wheat" nil)
-                    :family "juliamono")
-
-;; text mode
+(face-spec-set 'default '((((type graphic))
+                           :background "grey12"
+                           :foreground "wheat"
+                           :family "juliamono")))
+;;;; text mode
 (add-hook 'text-mode-hook
           (lambda ()
             (face-remap-add-relative 'default :family "unifont")))
-; org
+;;;;; org
 (add-hook 'org-mode-hook
           (lambda ()
             (face-remap-add-relative 'org-block :family "juliamono")
@@ -81,33 +94,25 @@
 (load custom-file 'noerror 'nomessage)
 
 ;;; package
-(require 'package)
-(add-to-list 'package-archives
-             ;'("nongnu" . "https://elpa.nongnu.org/packages/")
-             '("melpa" . "https://melpa.org/packages/"))
-;(package-initialize)
-(setq package-archive-priorities '(("gnu" . 30) ("nongnu" . 20) ("melpa"  . 10)))
-
-(defun ensure-installed (&rest packages)
-  (let (refreshed)
-    (dolist (p packages)
-      (unless (package-installed-p p)
-        (condition-case err
-            (progn (unless refreshed (setq refreshed t) (package-refresh-contents))
-                   (package-install p))
-          (error (message "ensure-installed: %s: %s" p (error-message-string err))))))))
-
-(ensure-installed 'magit 'paredit 'envrc
-                  'sly                          ;; Common Lisp
-                  'racket-mode 'geiser-chez     ;; Scheme
-                  'haskell-mode                 ;; Haskell
-                  'rustic ;'rust-mode           ;; Rust
-                  'j-mode 'bqn-mode             ;; J, BQN
-                  )
+(with-eval-after-load 'package
+  (add-to-list 'package-archives
+               ;'("nongnu" . "https://elpa.nongnu.org/packages/")
+               '("melpa" . "https://melpa.org/packages/"))
+  ;(package-initialize)
+  (setq package-archive-priorities '(("gnu" . 30) ("nongnu" . 20) ("melpa" . 10)))
+  (dolist (p '(magit paredit envrc
+                     sly                          ;; Common Lisp
+                     racket-mode  geiser-chez     ;; Scheme
+                     haskell-mode                 ;; Haskell
+                     rustic ;rust-mode            ;; Rust
+                     j-mode bqn-mode              ;; J, BQN
+                     ))
+    (add-to-list 'package-selected-packages p)))
 
 ;;; eglot
 (setq eglot-autoshutdown t
-      eglot-extend-to-xref t)
+      eglot-extend-to-xref t
+      read-process-output-max (* 1024 1024))
 (setq-default eglot-workspace-configuration
               '(:haskell (:plugin (:stan (:globalOn :json-false)) :formattingProvider "fourmolu")
                 :rust-analyzer (:check (:command "clippy"))))
@@ -116,22 +121,23 @@
 (with-eval-after-load 'magit (setq magit-diff-refine-hunk t))
 
 ;;; envrc
-(add-hook 'after-init-hook #'envrc-global-mode)
+(when (fboundp 'envrc-global-mode)
+  (add-hook 'after-init-hook #'envrc-global-mode))
 (with-eval-after-load 'envrc (define-key envrc-mode-map (kbd "C-c e") 'envrc-command-map))
 
 ;;; paredit
-(dolist (hook '(lisp-mode-hook
-                lisp-interaction-mode-hook
-                emacs-lisp-mode-hook
-                scheme-mode-hook racket-mode-hook))
-  (add-hook hook #'enable-paredit-mode))
+(when (fboundp 'enable-paredit-mode)
+  (dolist (hook '(lisp-mode-hook
+                  emacs-lisp-mode-hook
+                  scheme-mode-hook racket-mode-hook))
+    (add-hook hook #'enable-paredit-mode)))
 (with-eval-after-load 'paredit (eldoc-add-command 'paredit-backward-delete
                                                   'paredit-close-round))
+
 ;;; Scheme
 (when (executable-find "racket")
   (add-hook 'racket-mode-hook #'racket-xp-mode))
-(with-eval-after-load 'geiser-mode
-  (setq geiser-default-implementation 'chez))
+(setq geiser-default-implementation 'chez)
 
 ;;; Common Lisp
 (setq sly-auto-select-connection 'always
@@ -150,36 +156,6 @@
                 (push `(,(car spec) (,path ,@(cddr spec))) impls))))
           (nreverse impls))))
 (add-to-list 'auto-mode-alist '("\\.cl\\'" . lisp-mode))
-
-;;; Ocaml
-;; switch projects outside emacs using direnv, then restart emacs
-(let* ((prefix (getenv "OPAM_SWITCH_PREFIX"))
-       (share (if prefix
-                  (expand-file-name "share" prefix)
-                (ignore-errors (car (process-lines "opam" "var" "share")))))
-       (site-lisp (and share (expand-file-name "emacs/site-lisp" share))))
-  (when (and site-lisp (file-directory-p site-lisp))
-    (add-to-list 'load-path site-lisp)))
-
-(autoload 'tuareg-mode "tuareg" nil t)
-(autoload 'tuareg-menhir-mode "tuareg-menhir" nil t)
-(add-to-list 'auto-mode-alist '("\\.ml[il]?\\'" . tuareg-mode))
-(add-to-list 'auto-mode-alist '("\\.mly\\'" . tuareg-menhir-mode))
-
-;; optional tools from opam
-(dolist (spec '(("merlin" . merlin-mode)
-                ("utop" . utop-minor-mode)))
-  (when (locate-library (car spec))
-    (autoload (cdr spec) (car spec) nil t)
-    (add-hook 'tuareg-mode-hook (cdr spec) t)))
-
-(when (locate-library "ocamlformat")
-  (autoload 'ocamlformat "ocamlformat" nil t)
-  (autoload 'ocamlformat-before-save "ocamlformat" nil t)
-  (add-hook 'tuareg-mode-hook
-            (lambda () (when (string-match-p "\\.mli?\\'" (or buffer-file-name ""))
-                         (add-hook 'before-save-hook #'ocamlformat-before-save nil t)))))
-
 
 ;;; Haskell
 (setq haskell-process-suggest-remove-import-lines t
@@ -201,28 +177,58 @@
                           :filter (lambda (c) (unless (bound-and-true-p eglot--managed-mode) c)))))
 
 ;;; Rust
-;; change lsp-mode to eglot
+; no automatic LSP, start with M-x eglot
 (setq rustic-lsp-setup-p nil
       rustic-format-trigger 'on-save
       rustic-cargo-use-last-stored-arguments t)
-;(add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-mode))
-(add-to-list 'auto-mode-alist '("\\.rs\\'" . rustic-mode))
 
 ;;; J
 (with-eval-after-load 'j-console
   (unless j-console-cmd
     (catch 'found
-      (dolist (g '("~/j9*/jconsole.sh" "~/j9*/bin/jconsole" "/Applications/j9*/bin/jconsole"))
+      (dolist (g '("~/src/j9*/jconsole.sh" "~/src/j9*/bin/jconsole" "/Applications/j9*/bin/jconsole"))
         (dolist (f (reverse (file-expand-wildcards g t)))
           (when (file-executable-p f) (throw 'found (setq j-console-cmd f))))))))
 
-;;; BQN (glyphs: `\' prefix)
+;;; BQN
 (with-eval-after-load 'bqn-mode
   (define-key bqn-mode-map (kbd "C-c C-d") #'bqn-comint-send-dwim)
   (define-key bqn-mode-map (kbd "C-c C-b") #'bqn-comint-send-buffer))
 
+;;; ------------------ third-party ----------------- ;;;
+
+;;; Ocaml
+; switch projects outside emacs using direnv, then restart emacs
+(let* ((prefix (getenv "OPAM_SWITCH_PREFIX"))
+       (share (if prefix
+                  (expand-file-name "share" prefix)
+                (ignore-errors (car (process-lines "opam" "var" "share")))))
+       (site-lisp (and share (expand-file-name "emacs/site-lisp" share))))
+  (when (and site-lisp (file-directory-p site-lisp))
+    (add-to-list 'load-path site-lisp)))
+
+(autoload 'tuareg-mode "tuareg" nil t)
+(autoload 'tuareg-menhir-mode "tuareg-menhir" nil t)
+(add-to-list 'auto-mode-alist '("\\.ml[il]?\\'" . tuareg-mode))
+(add-to-list 'auto-mode-alist '("\\.mly\\'" . tuareg-menhir-mode))
+
+;;;; optional tools from opam
+(dolist (spec '(("merlin" . merlin-mode)
+                ("utop" . utop-minor-mode)))
+  (when (locate-library (car spec))
+    (autoload (cdr spec) (car spec) nil t)
+    (add-hook 'tuareg-mode-hook (cdr spec) t)))
+
+(when (locate-library "ocamlformat")
+  (autoload 'ocamlformat "ocamlformat" nil t)
+  (autoload 'ocamlformat-before-save "ocamlformat" nil t)
+  (add-hook 'tuareg-mode-hook
+            (lambda () (when (string-match-p "\\.mli?\\'" (or buffer-file-name ""))
+                         (add-hook 'before-save-hook #'ocamlformat-before-save nil t)))))
+
 ;;; Agda
 (defun load-agda2-mode ()
+  "Load Agda Emacs mode if needed, then enable `agda2-mode'."
   (interactive)
   (unless (fboundp 'agda2-mode)
     (load-file (let ((coding-system-for-read 'utf-8))
@@ -232,12 +238,15 @@
     (setq agda2-highlight-level 'interactive))
   (agda2-mode))
 
-(add-to-list 'auto-mode-alist '("\\.l?agda\\'" . load-agda2-mode))
+(add-to-list 'auto-mode-alist
+             '("\\.\\(?:agda\\|lagda\\(?:\\.\\(?:md\\|org\\|rst\\|tex\\|typ\\|tree\\)\\)?\\)\\'" . load-agda2-mode))
 
-;;; ------------- third-party -------------- ;;;
-;; cweb https://github.com/ascherer/cweb
+;;; cweb https://github.com/ascherer/cweb
 ;; (add-to-list 'load-path (expand-file-name "site-lisp/cweb"
 ;;                                           user-emacs-directory))
 ;; (autoload 'cweb-mode "cweb" "CWEB mode." t)
 ;; (add-to-list 'auto-mode-alist '("\\.w\\'" . cweb-mode))
 ;; (add-to-list 'auto-mode-alist '("\\.ch\\'" . cweb-mode))
+
+(provide 'init)
+;;; init.el ends here
