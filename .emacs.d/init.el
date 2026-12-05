@@ -2,8 +2,7 @@
 (setq gc-cons-threshold most-positive-fixnum)
 (add-hook 'emacs-startup-hook
 	  (lambda ()
-	    (setq gc-cons-threshold (* 16 1024 1024)
-		  gc-cons-percentage 0.1)))
+	    (setq gc-cons-threshold (* 16 1024 1024))))
 
 ;;; enhance
 (setq-default indent-tabs-mode nil)
@@ -14,31 +13,44 @@
 ;(global-completion-preview-mode 1)
 (delete-selection-mode 1)
 (electric-pair-mode 1)
-(tool-bar-mode -1)
 (winner-mode 1)
 (fido-mode 1)
 (prefer-coding-system 'utf-8)
+;(add-hook 'prog-mode-hook #'display-line-numbers-mode)
 (setq uniquify-buffer-name-style 'reverse
       visible-bell t
       inhibit-startup-screen t
       enable-recursive-minibuffers t
       redisplay-skip-fontification-on-input t
-      jit-lock-defer-time 0.05
+      help-window-select t
+      isearch-lazy-count t
+      dired-dwim-target t
+      dired-kill-when-opening-new-dired-buffer t
+      set-mark-command-repeat-pop t
       save-interprogram-paste-before-kill t
       kill-do-not-save-duplicates t
       frame-inhibit-implied-resize t
       package-quickstart t
-      dired-recursive-copies 'top
-      dired-recursive-deletes 'top
+      jit-lock-defer-time 0.05
       tab-always-indent 'complete
+      show-paren-context-when-offscreen 'overlay
+      compilation-scroll-output 'first-error
 
       backup-directory-alist
       `(("." . ,(expand-file-name "~/.local/state/emacs/backup/")))
       )
+(when (eq system-type 'windows-nt)
+  (setq inhibit-compacting-font-caches t))
 
+(global-set-key (kbd "C-x C-b") #'ibuffer)
+(with-eval-after-load 'flymake
+  (define-key flymake-mode-map (kbd "M-n") #'flymake-goto-next-error)
+  (define-key flymake-mode-map (kbd "M-p") #'flymake-goto-prev-error))
 (require 'misc)
 (setq duplicate-line-final-position 1)
 (global-set-key (kbd "C-c d") #'duplicate-dwim)
+
+(with-eval-after-load 'dired (require 'dired-x))
 
 ;;; ispell/flyspell
 (with-eval-after-load 'ispell
@@ -48,28 +60,21 @@
 (global-set-key (kbd "C-c s t") #'flyspell-mode)
 (global-set-key (kbd "C-c s p") #'flyspell-prog-mode)
 
-(with-eval-after-load 'dired (require 'dired-x))
+;;; theme
 (set-face-attribute 'default nil
                     :background (if (display-graphic-p) "grey12" nil)
                     :foreground (if (display-graphic-p) "wheat" nil)
                     :family "juliamono")
 
-;;; text mode
+;; text mode
 (add-hook 'text-mode-hook
           (lambda ()
             (face-remap-add-relative 'default :family "unifont")))
-;; org
+; org
 (add-hook 'org-mode-hook
           (lambda ()
             (face-remap-add-relative 'org-block :family "juliamono")
-            (face-remap-add-relative 'org-code :family "juliamono")
-            (face-remap-add-relative 'org-block-begin-line :family "juliamono")
-            (face-remap-add-relative 'org-block-end-line :family "juliamono")))
-;; markdown
-(add-hook 'markdown-mode-hook
-          (lambda ()
-            (face-remap-add-relative 'markdown-code-face :family "juliaMono")
-            (face-remap-add-relative 'markdown-inline-code-face :family "juliamono")))
+            (face-remap-add-relative 'org-code :family "juliamono")))
 
 ;;; custom
 (setq custom-file (expand-file-name "custom.el" user-emacs-directory))
@@ -78,12 +83,10 @@
 ;;; package
 (require 'package)
 (add-to-list 'package-archives
-             ;'("org" . "https://orgmode.org/elpa/")
              ;'("nongnu" . "https://elpa.nongnu.org/packages/")
              '("melpa" . "https://melpa.org/packages/"))
 ;(package-initialize)
-(setq package-archive-priorities '(("gnu"    . 40) ("nongnu" . 30)
-                                   ("org"    . 20) ("melpa"  . 10)))
+(setq package-archive-priorities '(("gnu" . 30) ("nongnu" . 20) ("melpa"  . 10)))
 
 (defun ensure-installed (&rest packages)
   (let (refreshed)
@@ -102,43 +105,39 @@
                   'j-mode 'bqn-mode             ;; J, BQN
                   )
 
-;;; envrc
-(add-hook 'after-init-hook #'envrc-global-mode)
+;;; eglot
+(setq eglot-autoshutdown t
+      eglot-extend-to-xref t)
+(setq-default eglot-workspace-configuration
+              '(:haskell (:plugin (:stan (:globalOn :json-false)) :formattingProvider "fourmolu")
+                :rust-analyzer (:check (:command "clippy"))))
 
 ;;; magit
-(autoload 'magit-status "magit" "Magit status." t)
-(with-eval-after-load 'magit
-  (setq magit-process-connection-type 'always))
+(with-eval-after-load 'magit (setq magit-diff-refine-hunk t))
+
+;;; envrc
+(add-hook 'after-init-hook #'envrc-global-mode)
+(with-eval-after-load 'envrc (define-key envrc-mode-map (kbd "C-c e") 'envrc-command-map))
 
 ;;; paredit
 (dolist (hook '(lisp-mode-hook
                 lisp-interaction-mode-hook
                 emacs-lisp-mode-hook
-                ielm-mode-hook
-                scheme-mode-hook racket-mode-hook
-                eval-expression-minibuffer-setup-hook))
+                scheme-mode-hook racket-mode-hook))
   (add-hook hook #'enable-paredit-mode))
-
-;;; scheme
-(autoload 'geiser-mode "geiser-mode" "Geiser mode." t)
-(autoload 'racket-mode "racket-mode" "Racket mode." t)
-
-(add-hook 'scheme-mode-hook 'geiser-mode)
-
+(with-eval-after-load 'paredit (eldoc-add-command 'paredit-backward-delete
+                                                  'paredit-close-round))
+;;; Scheme
+(when (executable-find "racket")
+  (add-hook 'racket-mode-hook #'racket-xp-mode))
 (with-eval-after-load 'geiser-mode
-  (setq geiser-active-implementations '(chez)
-        geiser-default-implementation 'chez
-        geiser-chez-binary "scheme"))
+  (setq geiser-default-implementation 'chez))
 
-;;; common lisp
-(autoload 'sly "sly" "Start SLY" t)
-(autoload 'sly-mode "sly" "SLY mode" t)
-
+;;; Common Lisp
 (setq sly-auto-select-connection 'always
       ;sly-kill-without-query-p t
       sly-description-autofocus t
-      sly-inhibit-pipelining nil
-      sly-load-failed-fasl 'always)
+      sly-net-coding-system 'utf-8-unix)
 (with-eval-after-load 'sly
   (setq sly-lisp-implementations
         (let (impls)
@@ -150,12 +149,9 @@
               (when path
                 (push `(,(car spec) (,path ,@(cddr spec))) impls))))
           (nreverse impls))))
-;; Don't turn on paredit in REPL
-(add-hook 'sly-mrepl-mode-hook 'electric-pair-local-mode)
-(add-hook 'lisp-mode-hook 'sly-mode)
 (add-to-list 'auto-mode-alist '("\\.cl\\'" . lisp-mode))
 
-;;; ocaml (opam install utop merlin tuareg)
+;;; Ocaml
 ;; switch projects outside emacs using direnv, then restart emacs
 (let* ((prefix (getenv "OPAM_SWITCH_PREFIX"))
        (share (if prefix
@@ -166,7 +162,9 @@
     (add-to-list 'load-path site-lisp)))
 
 (autoload 'tuareg-mode "tuareg" nil t)
-(add-to-list 'auto-mode-alist '("\\.ml[ily]?\\'" . tuareg-mode))
+(autoload 'tuareg-menhir-mode "tuareg-menhir" nil t)
+(add-to-list 'auto-mode-alist '("\\.ml[il]?\\'" . tuareg-mode))
+(add-to-list 'auto-mode-alist '("\\.mly\\'" . tuareg-menhir-mode))
 
 ;; optional tools from opam
 (dolist (spec '(("merlin" . merlin-mode)
@@ -183,28 +181,34 @@
                          (add-hook 'before-save-hook #'ocamlformat-before-save nil t)))))
 
 
-;;; haskell
-(autoload 'haskell-mode "haskell-mode" "Haskell mode." t)
-(autoload 'haskell-cabal-mode "haskell-cabal" "Cabal mode." t)
-(autoload 'interactive-haskell-mode "haskell" "Interactive Haskell minor mode." t)
-(add-hook 'haskell-mode-hook 'interactive-haskell-mode)
-(with-eval-after-load 'haskell-mode
-  (setq haskell-process-suggest-remove-import-lines t
-        haskell-process-auto-import-loaded-modules t))
+;;; Haskell
+(setq haskell-process-suggest-remove-import-lines t
+      haskell-process-auto-import-loaded-modules t
+      haskell-mode-stylish-haskell-path "fourmolu")
 
-;;; rust
+(add-hook 'haskell-mode-hook
+          (lambda ()
+            (interactive-haskell-mode)
+            (haskell-decl-scan-mode 1)
+            (subword-mode 1)
+            (when (string-suffix-p ".hs" (or buffer-file-name ""))
+              (setq-local haskell-stylish-on-save t
+                          haskell-mode-stylish-haskell-args (list "-q" "--stdin-input-file" buffer-file-name)))))
+
+(with-eval-after-load 'haskell
+  (define-key interactive-haskell-mode-map (kbd "M-.")
+              '(menu-item "" haskell-mode-jump-to-def-or-tag
+                          :filter (lambda (c) (unless (bound-and-true-p eglot--managed-mode) c)))))
+
+;;; Rust
 ;; change lsp-mode to eglot
-;(autoload 'rust-mode "rust-mode" "Rust mode." t)
-(setq rustic-lsp-setup-p nil)
-(autoload 'rustic-mode "rustic" "Rustic mode." t)
+(setq rustic-lsp-setup-p nil
+      rustic-format-trigger 'on-save
+      rustic-cargo-use-last-stored-arguments t)
+;(add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-mode))
 (add-to-list 'auto-mode-alist '("\\.rs\\'" . rustic-mode))
-(setq rustic-format-trigger 'on-save)
-(with-eval-after-load 'eglot
-  (setq eglot-autoshutdown t)
-  (setq-default eglot-workspace-configuration
-                '(:rust-analyzer (:check (:command "clippy")))))
 
-;;; j
+;;; J
 (with-eval-after-load 'j-console
   (unless j-console-cmd
     (catch 'found
@@ -212,20 +216,20 @@
         (dolist (f (reverse (file-expand-wildcards g t)))
           (when (file-executable-p f) (throw 'found (setq j-console-cmd f))))))))
 
-;;; BQN (REPL: C-c C-z; glyphs: `\' prefix, `\\' = literal \)
+;;; BQN (glyphs: `\' prefix)
 (with-eval-after-load 'bqn-mode
   (define-key bqn-mode-map (kbd "C-c C-d") #'bqn-comint-send-dwim)
   (define-key bqn-mode-map (kbd "C-c C-b") #'bqn-comint-send-buffer))
 
-;;; agda
+;;; Agda
 (defun load-agda2-mode ()
   (interactive)
   (unless (fboundp 'agda2-mode)
-    (let ((exe (executable-find "agda-mode")))
-      (unless exe (user-error "agda-mode not in PATH"))
-      (load-file (let ((coding-system-for-read 'utf-8))
-                   (car (process-lines exe "locate"))))
-      (setq agda2-highlight-level 'interactive)))
+    (load-file (let ((coding-system-for-read 'utf-8))
+                 (car (condition-case nil
+                          (process-lines "agda" "--emacs-mode" "locate")
+                        (error (process-lines "agda-mode" "locate"))))))
+    (setq agda2-highlight-level 'interactive))
   (agda2-mode))
 
 (add-to-list 'auto-mode-alist '("\\.l?agda\\'" . load-agda2-mode))
