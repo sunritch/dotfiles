@@ -15,4 +15,7 @@ set wildmode=longest:full,full
 set completeopt=menuone,noinsert,noselect
 set clipboard^=unnamed,unnamedplus
 
+let mapleader = " "
+nnoremap <silent> <leader>le :Lexplore<CR>
+
 runtime! macros/matchit.vim

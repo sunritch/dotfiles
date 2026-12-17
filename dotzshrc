@@ -1,19 +1,21 @@
+#!/usr/bin/zsh -f
 setopt INTERACTIVE_COMMENTS NO_BEEP NO_FLOW_CONTROL
 
 # -------- History
 HISTFILE=$HOME/.local/state/zsh_history
 if [[ ! -d ${HISTFILE:h} ]]; then command mkdir -p "${HISTFILE:h}"; fi
 
-HISTSIZE=50000 SAVEHIST=50000
+HISTSIZE=100000 SAVEHIST=100000
 setopt EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_SAVE_NO_DUPS HIST_VERIFY
 setopt SHARE_HISTORY HIST_IGNORE_SPACE
 
 # -------- Completion
 _zs=(/usr/share/zsh/plugins /usr/share /usr/local/share /opt/homebrew/share /home/linuxbrew/.linuxbrew/share "$HOME/.config/zsh/plugins")
-fpath=(${^_zs}/zsh-completions{/src,}(N-/) $fpath)_zd=$HOME/.cache/zsh
+fpath=(${^_zs}/zsh-completions{/src,}(N-/) $fpath)
+_zd=$HOME/.cache/zsh
 
 if [[ ! -d $_zd ]]; then command mkdir -p "$_zd"; fi
-autoload -Uz compinit; compinit -u -d "$_zd/zcompdump"
+autoload -Uz compinit; compinit -i -d "$_zd/zcompdump" # -i: skip insecure dirs silently (-u would load them)
 unset _zd
 
 zmodload zsh/complist
@@ -28,7 +30,8 @@ zstyle ':completion:*' matcher-list \
 
 # -------- Key bindings
 bindkey -e
-autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+autoload -Uz up-line-or-beginning-search
+autoload -Uz down-line-or-beginning-search
 autoload -Uz edit-command-line
 zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
@@ -52,13 +55,25 @@ case $OSTYPE in
     linux*|*gnu*|cygwin*|msys*)
         alias ls='ls --color=auto'
         alias grep='grep --color=auto'
+        alias fgrep='grep -F --color=auto' egrep='grep -E --color=auto'
+        (( $+commands[dircolors] )) && [[ -r ~/.dircolors ]] && eval "$(dircolors -b ~/.dircolors)"
         ;;
     *)
         alias ls='ls -G'
+        # BSD/macOS: prefer GNU ls (coreutils) for LS_COLORS; else BSD ls -G where supported (OpenBSD base ls has no -G)
+        if (( $+commands[gls] )); then
+            alias ls='gls --color=auto'
+            (( $+commands[gdircolors] )) && [[ -r ~/.dircolors ]] && eval "$(gdircolors -b ~/.dircolors)"
+        elif [[ $OSTYPE == (darwin|freebsd)* ]]; then
+            alias ls='ls -G'
+        fi
         ;;
 esac
-alias ll='ls -lAh'
+
+zstyle ':completion:*' list-colors "${(@s.:.)LS_COLORS}" # empty: zsh default colors
+alias ll='ls -alF'
 alias la='ls -A'
+alias l='ls -CF'
 alias ..='cd ..'
 alias ...='cd ../..'
 alias -- -='cd -'
@@ -68,21 +83,17 @@ alias nv=nvim
 
 # -------- Prompt
 _ps_prompt() {
-    if [[ $TERM == (xterm|rxvt|kitty|foot|alacritty|screen)* ]]; then
+    if [[ $TERM == (xterm|rxvt|kitty|foot|alacritty|ghostty|screen|tmux)* ]]; then
             print -rn -- $'\e]0;'${(V)${(%):-%~}}$'\a'
     fi
 }
 precmd_functions=(${precmd_functions:#_ps_prompt} _ps_prompt)
 
-PROMPT="%(?..%U%F{red}%?%f%u )%(1j.[%j] .)%n@%M %F{green}%3~%f%# "
+PROMPT="%(?..%U%F{red}%?%f%u )%(1j.[%j] .)%F{green}%n%f@%M %F{cyan}%3~%f%# "
 REPORTTIME=10 TIMEFMT='%J %E elapsed %U user'
 
-# BEGIN opam configuration
-[[ ! -r "$HOME/.opam/opam-init/init.zsh" ]] || source "$HOME/.opam/opam-init/init.zsh" > /dev/null 2> /dev/null; true
-# END opam configuration
-
 # -------- Plugins
-_zp() { local f=(${^_zs}/${^argv}(N-.r)); if (( $#f )); then source "$f[1]"; fi; }
+_zp() { local a f; for a; do f=(${^_zs}/$a(N-.r)); if (( $#f )); then source "$f[1]"; return; fi; done; }
 _zp zsh-autosuggestions/zsh-autosuggestions.zsh
 # Syntax highlighting must be loaded last; only one of the two.
 _zp {,zsh-}fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

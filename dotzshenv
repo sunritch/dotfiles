@@ -1,3 +1,4 @@
+#!/usr/bin/zsh -f
 #umask 027
 
 typeset -U path fpath   # no duplicates, even if ~/.zshrc is sourced again

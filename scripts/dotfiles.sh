@@ -10,10 +10,6 @@ FILES='
 .config/alacritty
 .ssh/config
 .vimrc
-.profile
-.bashrc
-.zshenv
-.zshrc
 .gitconfig
 .tmux.conf
 .screenrc

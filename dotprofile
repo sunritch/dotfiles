@@ -1,3 +1,4 @@
+#!/usr/bin/sh
 # minimal POSIX login configuration
 #umask 027
 

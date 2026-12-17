@@ -1,14 +1,10 @@
-;;; init.el --- Personal Emacs configuration  -*- lexical-binding: t; -*-
+;;; init.el --- srq's Emacs configuration  -*- lexical-binding: t; -*-
 
 ;;; Commentary:
-
-;; Single-file configuration for Emacs 29+.
-
-;; Prefer using and extending built-in functionality wherever possible,
-;; while minimizing dependencies on third-party packages,
-;; and keep the configuration simple and concise.
-
-;; Install packages: M-x package-refresh-contents,
+;;
+;; Single-file configuration.
+;;
+;; Install packages:
 ;; M-x package-install-selected-packages, then restart Emacs.
 
 ;;; Code:
@@ -22,6 +18,7 @@
 (setq-default indent-tabs-mode nil)
 (recentf-mode 1)
 (save-place-mode 1)
+(savehist-mode 1)
 (global-auto-revert-mode 1)
 (global-so-long-mode 1)
 ;(global-completion-preview-mode 1)
@@ -52,19 +49,23 @@
 
       backup-directory-alist
       `(("." . ,(expand-file-name "~/.local/state/emacs/backup/")))
+      auto-save-file-name-transforms `((".*" ,temporary-file-directory t))
       )
+
 (when (eq system-type 'windows-nt)
   (setq inhibit-compacting-font-caches t))
 
-(global-set-key (kbd "C-x C-b") #'ibuffer)
-(with-eval-after-load 'flymake
-  (define-key flymake-mode-map (kbd "M-n") #'flymake-goto-next-error)
-  (define-key flymake-mode-map (kbd "M-p") #'flymake-goto-prev-error))
+(with-eval-after-load 'dired (require 'dired-x))
+
 (require 'misc)
 (setq duplicate-line-final-position 1)
 (global-set-key (kbd "C-c d") #'duplicate-dwim)
 
-(with-eval-after-load 'dired (require 'dired-x))
+(global-set-key (kbd "C-x C-b") #'ibuffer)
+
+(with-eval-after-load 'flymake
+  (define-key flymake-mode-map (kbd "M-n") #'flymake-goto-next-error)
+  (define-key flymake-mode-map (kbd "M-p") #'flymake-goto-prev-error))
 
 ;;; ispell/flyspell
 (with-eval-after-load 'ispell
@@ -79,6 +80,7 @@
                            :background "grey12"
                            :foreground "wheat"
                            :family "juliamono")))
+
 ;;;; text mode
 (add-hook 'text-mode-hook
           (lambda ()
@@ -98,16 +100,26 @@
   (add-to-list 'package-archives
                ;'("nongnu" . "https://elpa.nongnu.org/packages/")
                '("melpa" . "https://melpa.org/packages/"))
-  ;(package-initialize)
   (setq package-archive-priorities '(("gnu" . 30) ("nongnu" . 20) ("melpa" . 10)))
-  (dolist (p '(magit paredit envrc
-                     sly                          ;; Common Lisp
-                     racket-mode  geiser-chez     ;; Scheme
-                     haskell-mode                 ;; Haskell
-                     rustic ;rust-mode            ;; Rust
-                     j-mode bqn-mode              ;; J, BQN
-                     ))
-    (add-to-list 'package-selected-packages p)))
+  (package-initialize)
+  
+  (unless (package-installed-p 'use-package)
+    (package-refresh-contents)
+    (package-install 'use-package))
+  
+  (setq package-selected-packages
+        (delete-dups
+         (append package-selected-packages
+                 '(magit paredit envrc yasnippet hyperbole
+                         sly                          ;; Common Lisp
+                         racket-mode  geiser-chez     ;; Scheme
+                         haskell-mode                 ;; Haskell
+                         j-mode bqn-mode              ;; J, BQN
+                         proof-general                ;; Coq
+                         scala-mode sbt-mode jarchive ;; Scala
+                         go-mode                      ;; Go
+                         rustic ;rust-mode            ;; Rust
+                         )))))
 
 ;;; eglot
 (setq eglot-autoshutdown t
@@ -115,9 +127,15 @@
       read-process-output-max (* 1024 1024))
 (setq-default eglot-workspace-configuration
               '(:haskell (:plugin (:stan (:globalOn :json-false)) :formattingProvider "fourmolu")
-                :rust-analyzer (:check (:command "clippy"))))
+                :gopls (:staticcheck t :matcher "CaseSensitive")))
+(setq project-vc-extra-root-markers '("go.mod" "build.sbt"))
+
+;;; yasnippet
+(when (fboundp 'yas-minor-mode)
+  (add-hook 'prog-mode-hook #'yas-minor-mode))
 
 ;;; magit
+(setq magit-define-global-key-bindings 'recommended)
 (with-eval-after-load 'magit (setq magit-diff-refine-hunk t))
 
 ;;; envrc
@@ -134,9 +152,16 @@
 (with-eval-after-load 'paredit (eldoc-add-command 'paredit-backward-delete
                                                   'paredit-close-round))
 
+;;; Hyperbole
+(setq hsys-org-enable-smart-keys t)
+(add-hook 'hyperbole-mode-hook (lambda () (when hyperbole-mode (hywiki-mode :all))))
+(global-set-key (kbd "C-h h") #'hyperbole)
+
 ;;; Scheme
 (when (executable-find "racket")
+  (add-to-list 'auto-mode-alist '("\\.scrbl\\'" . racket-hash-lang-mode))
   (add-hook 'racket-mode-hook #'racket-xp-mode))
+
 (setq geiser-default-implementation 'chez)
 
 ;;; Common Lisp
@@ -176,17 +201,28 @@
               '(menu-item "" haskell-mode-jump-to-def-or-tag
                           :filter (lambda (c) (unless (bound-and-true-p eglot--managed-mode) c)))))
 
+(with-eval-after-load 'haskell-cabal
+  (define-key haskell-cabal-mode-map (kbd "C-c C-c") #'haskell-process-cabal-build)
+  (define-key haskell-cabal-mode-map (kbd "C-c c") #'haskell-process-cabal)
+  (define-key haskell-cabal-mode-map (kbd "C-`") #'haskell-interactive-bring))
+
 ;;; Rust
 ; no automatic LSP, start with M-x eglot
 (setq rustic-lsp-setup-p nil
+      rustic-lsp-check-command "clippy"
       rustic-format-trigger 'on-save
-      rustic-cargo-use-last-stored-arguments t)
+      rustic-cargo-use-last-stored-arguments t
+      rustic-cargo-populate-package-name t)
+
+;;; Coq
+(setq proof-splash-enable nil
+      coq-compile-before-require t)
 
 ;;; J
 (with-eval-after-load 'j-console
   (unless j-console-cmd
     (catch 'found
-      (dolist (g '("~/src/j9*/jconsole.sh" "~/src/j9*/bin/jconsole" "/Applications/j9*/bin/jconsole"))
+      (dolist (g '("~/j9*/jconsole.sh" "~/j9*/bin/jconsole" "/Applications/j9*/bin/jconsole"))
         (dolist (f (reverse (file-expand-wildcards g t)))
           (when (file-executable-p f) (throw 'found (setq j-console-cmd f))))))))
 
@@ -194,6 +230,27 @@
 (with-eval-after-load 'bqn-mode
   (define-key bqn-mode-map (kbd "C-c C-d") #'bqn-comint-send-dwim)
   (define-key bqn-mode-map (kbd "C-c C-b") #'bqn-comint-send-buffer))
+
+;;; TypeScript
+; npm i -g typescript typescript-language-server; (typescript, tsx)
+(add-to-list 'auto-mode-alist '("\\.ts\\'" . typescript-ts-mode))
+(add-to-list 'auto-mode-alist '("\\.tsx\\'" . tsx-ts-mode))
+
+;;; Go
+; go install golang.org/x/tools/gopls@latest, golang.org/x/tools/cmd/goimports@latest
+(setq gofmt-command "goimports")
+(add-hook 'go-mode-hook (lambda () (add-hook 'before-save-hook #'gofmt-before-save nil t)))
+
+;;; Scala
+; JAVA_HOME (JDK 11/17); coursier install metals (or bootstrap metals-emacs)
+(add-to-list 'interpreter-mode-alist '("scala" . scala-mode))
+(with-eval-after-load 'sbt-mode
+  (substitute-key-definition 'minibuffer-complete-word 'self-insert-command minibuffer-local-completion-map))
+(when (locate-library "jarchive") (jarchive-mode 1))
+(add-hook 'scala-mode-hook
+          (lambda () (add-hook 'before-save-hook
+                               (lambda () (when (bound-and-true-p eglot--managed-mode) (eglot-format-buffer)))
+                               nil t)))
 
 ;;; ------------------ third-party ----------------- ;;;
 
@@ -213,11 +270,14 @@
 (add-to-list 'auto-mode-alist '("\\.mly\\'" . tuareg-menhir-mode))
 
 ;;;; optional tools from opam
-(dolist (spec '(("merlin" . merlin-mode)
+(dolist (spec '(;("ocp-indent" . ocp-setup-indent)
+                ;("ocp-index" . ocp-index-mode)
+                ("merlin" . merlin-mode)
                 ("utop" . utop-minor-mode)))
   (when (locate-library (car spec))
     (autoload (cdr spec) (car spec) nil t)
     (add-hook 'tuareg-mode-hook (cdr spec) t)))
+;(setq utop-command "opam exec -- dune utop . -- -emacs")
 
 (when (locate-library "ocamlformat")
   (autoload 'ocamlformat "ocamlformat" nil t)
@@ -241,7 +301,7 @@
 (add-to-list 'auto-mode-alist
              '("\\.\\(?:agda\\|lagda\\(?:\\.\\(?:md\\|org\\|rst\\|tex\\|typ\\|tree\\)\\)?\\)\\'" . load-agda2-mode))
 
-;;; cweb https://github.com/ascherer/cweb
+;;; Cweb https://github.com/ascherer/cweb
 ;; (add-to-list 'load-path (expand-file-name "site-lisp/cweb"
 ;;                                           user-emacs-directory))
 ;; (autoload 'cweb-mode "cweb" "CWEB mode." t)
