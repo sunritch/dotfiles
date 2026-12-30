@@ -5,7 +5,7 @@
 ;; Single-file configuration.
 ;;
 ;; Install packages:
-;; M-x package-install-selected-packages, then restart Emacs.
+;; M-x package-install-selected-packages, restart Emacs.
 
 ;;; Code:
 
@@ -28,9 +28,15 @@
 (fido-mode 1)
 (prefer-coding-system 'utf-8)
 ;; (add-hook 'prog-mode-hook #'display-line-numbers-mode)
+
 (setq uniquify-buffer-name-style 'reverse
       visible-bell t
       inhibit-startup-screen t
+      scroll-preserve-screen-position t
+      scroll-margin 3
+      scroll-conservatively 97
+      track-eol t
+      
       enable-recursive-minibuffers t
       redisplay-skip-fontification-on-input t
       help-window-select t
@@ -42,6 +48,7 @@
       kill-do-not-save-duplicates t
       frame-inhibit-implied-resize t
       package-quickstart t
+      
       jit-lock-defer-time 0.05
       tab-always-indent 'complete
       show-paren-context-when-offscreen 'overlay
@@ -76,9 +83,15 @@
 (global-set-key (kbd "C-c s p") #'flyspell-prog-mode)
 
 ;;; theme
-(face-spec-set 'default '((((type graphic))
-                           :background "grey12"
-                           :foreground "wheat")))
+(defun ctheme ()
+  "change theme."
+  (interactive)
+  (deftheme dark)
+  (custom-theme-set-faces 'dark '(default ((((type graphic))
+                                               :foreground "wheat"
+                                               :background "gray12"))))
+  (if (custom-theme-enabled-p 'dark) (disable-theme 'dark) (enable-theme 'dark)))
+(global-set-key (kbd "C-c c t") #'ctheme)
 
 ;;;; text mode
 (add-hook 'text-mode-hook
@@ -116,14 +129,15 @@
         (delete-dups
          (append package-selected-packages
                  '(magit paredit envrc ;; yasnippet hyperbole
-                         ;; web-mode
+                         web-mode
                          sly           ;; Common Lisp
                          racket-mode  geiser-chez ;; Scheme
+                         clojure-mode cider  ;; Clojure
                          haskell-mode             ;; Haskell
                          ;; scala-mode sbt-mode jarchive ;; Scala
                          j-mode bqn-mode ;; J, BQN
                          proof-general   ;; Coq
-                         ;; go-mode               ;; Go
+                         go-mode               ;; Go
                          ;; rustic ;; rust-mode   ;; Rust
                          )))))
 
@@ -134,10 +148,10 @@
 (setq-default eglot-workspace-configuration
               '(:haskell (:plugin (:stan (:globalOn :json-false)) :formattingProvider "fourmolu")
                 :gopls (:staticcheck t :matcher "CaseSensitive")))
-(setq project-vc-extra-root-markers '("go.mod" "build.sbt"))
+(setq project-vc-extra-root-markers '("go.mod" "build.sbt" "deps.edn" "project.clj"))
 
 ;;; python
-;; (setq python-shell-interpreter "ipython"
+;; (setq python-shell-interpreter "ipython3"
 ;;       python-shell-interpreter-args "--simple-prompt")
 
 ;;; ruby
@@ -246,8 +260,8 @@
           ("php"  . (("beg" "end")
                      ("beg" "end")))))
   (setq web-mode-engines-alist
-      '(("php"    . "\\.phtml\\'")
-        ("blade"  . "\\.blade\\."))))
+        '(("php"    . "\\.phtml\\'")
+          ("blade"  . "\\.blade\\."))))
 (add-hook 'web-mode-hook  'my-web-mode-hook)
 
 ;;; Common Lisp
@@ -274,6 +288,11 @@
   (add-hook 'racket-mode-hook #'racket-xp-mode))
 
 (setq geiser-default-implementation 'chez)
+
+;;; Clojure
+(dolist (hook '(clojure-mode-hook cider-repl-mode-hook))
+  (dolist (fn '(subword-mode enable-paredit-mode rainbow-delimiters-mode))
+    (when (fboundp fn) (add-hook hook fn))))
 
 ;;; Haskell
 (setq haskell-process-suggest-remove-import-lines t

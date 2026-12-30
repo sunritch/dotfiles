@@ -10,7 +10,11 @@ setopt EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_SAVE_NO_DUPS HIST_VERIFY
 setopt SHARE_HISTORY HIST_IGNORE_SPACE
 
 # -------- Completion
-_zs=(/usr/share/zsh/plugins /usr/share /usr/local/share /opt/homebrew/share /home/linuxbrew/.linuxbrew/share "$HOME/.config/zsh/plugins")
+_zs=(/usr/share/zsh/plugins /usr/share /usr/local/share
+     /opt/homebrew/share /home/linuxbrew/.linuxbrew/share
+     /usr/pkg/share
+     /run/current-system/sw/share/zsh/plugins "$HOME/.nix-profile/share/zsh/plugins"
+     "$HOME/.config/zsh/plugins")
 fpath=(${^_zs}/zsh-completions{/src,}(N-/) $fpath)
 _zd=$HOME/.cache/zsh
 
@@ -25,8 +29,8 @@ setopt COMPLETE_IN_WORD ALWAYS_TO_END
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list \
        'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' \
-       'r:|=*' \
-       'l:|=* r:|=*'
+       '+r:|=*' \
+       '+l:|=* r:|=*'
 
 # -------- Key bindings
 bindkey -e
@@ -42,8 +46,10 @@ bindkey '^[[B' down-line-or-beginning-search
 bindkey '^[OB' down-line-or-beginning-search
 bindkey '^[[H' beginning-of-line
 bindkey '^[[1~' beginning-of-line
+bindkey '^[OH' beginning-of-line
 bindkey '^[[F' end-of-line
 bindkey '^[[4~' end-of-line
+bindkey '^[OF' end-of-line
 bindkey '^[[3~' delete-char
 bindkey '^[[1;5C' forward-word
 bindkey '^[[1;5D' backward-word
@@ -59,7 +65,6 @@ case $OSTYPE in
         (( $+commands[dircolors] )) && [[ -r ~/.dircolors ]] && eval "$(dircolors -b ~/.dircolors)"
         ;;
     *)
-        alias ls='ls -G'
         # BSD/macOS: prefer GNU ls (coreutils) for LS_COLORS; else BSD ls -G where supported (OpenBSD base ls has no -G)
         if (( $+commands[gls] )); then
             alias ls='gls --color=auto'
@@ -78,7 +83,6 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias -- -='cd -'
 alias ge=emacs
-alias gen='emacs -nw'
 alias nv=nvim
 
 # -------- Prompt
@@ -93,7 +97,7 @@ PROMPT="%(?..%U%F{red}%?%f%u )%(1j.[%j] .)%F{green}%n%f@%M %F{cyan}%3~%f%# "
 REPORTTIME=10 TIMEFMT='%J %E elapsed %U user'
 
 # -------- Plugins
-_zp() { local a f; for a; do f=(${^_zs}/$a(N-.r)); if (( $#f )); then source "$f[1]"; return; fi; done; }
+_zp() { local a f; for a; do for f in ${^_zs}/$a(N-.r); do source "$f"; return; done; done; return 1; }
 _zp zsh-autosuggestions/zsh-autosuggestions.zsh
 # Syntax highlighting must be loaded last; only one of the two.
 _zp {,zsh-}fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

@@ -3,29 +3,29 @@ Xft.rgba: rgb
 Xft.hintstyle: hintslight
 Xft.lcdfilter: lcddefault
 
-*foreground: #ebdbb2
-*background: #1d2021
-*cursorColor: #ebdbb2
-*highlightColor: #504945
-*highlightTextColor: #fbf1c7
-*color0: #282828
-*color1: #cc241d
-*color2: #98971a
-*color3: #d79921
-*color4: #458588
-*color5: #b16286
-*color6: #689d6a
-*color7: #a89984
-*color8: #928374
-*color9: #fb4934
-*color10: #b8bb26
-*color11: #fabd2f
-*color12: #83a598
-*color13: #d3869b
-*color14: #8ec07c
-*color15: #ebdbb2
-
 !! xterm
+XTerm*foreground: #ebdbb2
+XTerm*background: #1d2021
+XTerm*cursorColor: #ebdbb2
+XTerm*highlightColor: #504945
+XTerm*highlightTextColor: #fbf1c7
+XTerm*color0: #282828
+XTerm*color1: #cc241d
+XTerm*color2: #98971a
+XTerm*color3: #d79921
+XTerm*color4: #458588
+XTerm*color5: #b16286
+XTerm*color6: #689d6a
+XTerm*color7: #a89984
+XTerm*color8: #928374
+XTerm*color9: #fb4934
+XTerm*color10: #b8bb26
+XTerm*color11: #fabd2f
+XTerm*color12: #83a598
+XTerm*color13: #d3869b
+XTerm*color14: #8ec07c
+XTerm*color15: #ebdbb2
+
 XTerm.termName: xterm-256color
 XTerm.vt100.utf8: true
 XTerm.vt100.metaSendsEscape: true
@@ -57,8 +57,30 @@ XTerm.vt100.scrollKey: true
 XTerm.vt100.charClass: 33:48,35:48,37-38:48,43:48,45-47:48,58:48,61:48,63-64:48,95:48,126:48
 
 !! rxvt-unicode
+URxvt*foreground: #ebdbb2
+URxvt*background: #1d2021
+URxvt*cursorColor: #ebdbb2
+URxvt*highlightColor: #504945
+URxvt*highlightTextColor: #fbf1c7
+URxvt*color0: #282828
+URxvt*color1: #cc241d
+URxvt*color2: #98971a
+URxvt*color3: #d79921
+URxvt*color4: #458588
+URxvt*color5: #b16286
+URxvt*color6: #689d6a
+URxvt*color7: #a89984
+URxvt*color8: #928374
+URxvt*color9: #fb4934
+URxvt*color10: #b8bb26
+URxvt*color11: #fabd2f
+URxvt*color12: #83a598
+URxvt*color13: #d3869b
+URxvt*color14: #8ec07c
+URxvt*color15: #ebdbb2
+
 URxvt.termName: rxvt-unicode-256color
-Urxvt.depth: 32
+URxvt.depth: 32
 URxvt.iso14755: false
 URxvt.iso14755_52: false
 URxvt.inputMethod: fcitx
@@ -79,7 +101,7 @@ URxvt.scrollTtyKeypress: true
 URxvt.secondaryScroll: false
 
 ! Perl extensions
-URxvt.perl-ext-common: default,tabbed,selection-to-clipboard
+URxvt.perl-ext-common: default, tabbed, selection-to-clipboard
 
 ! URL matcher
 URxvt.url-launcher: xdg-open

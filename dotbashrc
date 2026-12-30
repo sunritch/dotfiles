@@ -7,6 +7,9 @@ case $- in
     *) return ;;
 esac
 
+if [[ $OSTYPE != darwin* && -r /etc/bashrc ]]; then . /etc/bashrc; fi
+
+HISTTIMEFORMAT='%F %T '
 HISTSIZE=100000 HISTFILESIZE=100000
 shopt -s histappend histverify checkwinsize cdspell
 shopt -s globstar dirspell checkjobs 2>/dev/null
@@ -16,7 +19,7 @@ bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'
 bind '"\eOA": history-search-backward'
 bind '"\eOB": history-search-forward'
-HISTCONTROL=ignoreboth HISTTIMEFORMAT='%F %T '
+HISTCONTROL=ignoreboth
 
 # share history across sessions
 [[ ${PROMPT_COMMAND-} == *'history -a'* ]] ||
@@ -70,7 +73,6 @@ alias ll='ls -alF' la='ls -A' l='ls -CF'
 alias ..='cd ..' ...='cd ../..'
 alias -- -='cd -'
 alias ge=emacs
-alias gen='emacs -nw'
 alias nv=nvim
 if [ -f ~/.bash_aliases ]; then . ~/.bash_aliases; fi
 
